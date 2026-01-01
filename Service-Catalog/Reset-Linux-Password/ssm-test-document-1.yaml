@@ -1,0 +1,24 @@
+schemaVersion: '2.2'
+description: Runs a Bash script on an EC2 instance.
+
+mainSteps:
+  - action: aws:runShellScript
+    name: RunBashScript
+    inputs:
+      runCommand:
+        - |
+          #! /bin/bash
+          SECRET_NAME="linuxPasswordReset123025Test1"
+          REGION="us-east-1"
+          RAW_SECRET=$(/usr/bin/aws secretsmanager get-secret-value \
+                          --secret-id "$SECRET_NAME" \
+                          --region "$REGION" \
+                          --query SecretString \
+                          --output text)
+          PASSWORD=$(echo $RAW_SECRET | jq -r ".password")
+
+          echo "ec2-user:$PASSWORD" | sudo chpasswd 
+
+          echo "Password for 'ec2-user' has been updated."
+          
+          date > /home/ec2-user/test.out
